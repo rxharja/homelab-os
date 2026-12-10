@@ -19,6 +19,9 @@
    Settings → General → API key → `SEERR_API_KEY`.
 8. **Comet / StremThru** are self-hosted (`comet.container`, `stremthru.container`); nothing to set.
 9. `sudo systemctl restart homelab-render riven` and request something.
+   **Riven frontend** (`riven.DOMAIN`): sign in with `RIVEN_ADMIN_CREDENTIALS`. Signup is off;
+   changing the credentials later doesn't change an existing admin. Put `RIVEN_API_KEY` in the
+   Open WebUI Riven tool's `api_key` valve.
 10. **Open WebUI** (`chat.DOMAIN`): first account = admin, then disable signups in Admin settings.
     Turn off tools for the small models (that was the `create_tasks` junk).
 11. **Paperless** (`docs.DOMAIN`): `PAPERLESS_DB_PASSWORD`, `PAPERLESS_SECRET_KEY` and

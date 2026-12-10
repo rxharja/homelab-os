@@ -21,7 +21,7 @@ git push ──► GitHub Actions ──► ghcr.io/<you>/homelab-os:latest
 | Caddy | TLS reverse proxy, wildcard cert via Cloudflare DNS-01 | :80/:443 |
 | Jellyfin | Media server (680M VAAPI) | `jellyfin.DOMAIN`, `LAN_IP:8096` |
 | Seerr | Requests and discovery | `seerr.DOMAIN` |
-| Riven + Postgres + Redis | Requests → scrape → Real-Debrid → FUSE library | internal |
+| Riven + Postgres + Redis | Requests → scrape → Real-Debrid → FUSE library | `riven.DOMAIN` |
 | StremThru + Comet | Riven's debrid proxy and scraper, self-hosted | internal |
 | Zurg + rclone | Whole RD library (DMM hand-picks) at `/var/mnt/media/zurg` | internal |
 | Ollama (ROCm) | Local LLM on the 680M | `LAN_IP:11434` (Neptune) |

@@ -1,11 +1,11 @@
 """
 title: Riven
 description: Ask Riven which stream it picked, list the alternatives, and blacklist the active one.
-version: 0.1.0
+version: 0.2.0
 """
 
 # Install: Open WebUI > Workspace > Tools > + > paste this file. Re-paste after edits.
-# Talks to Riven's GraphQL API over homelab.network; it has no auth.
+# Talks to Riven's GraphQL API over homelab.network with RIVEN_SETTING__apiKey as a bearer token.
 
 import json
 from difflib import SequenceMatcher
@@ -125,6 +125,7 @@ class Tools:
             default="http://riven:3000/graphql",
             description="Riven GraphQL endpoint as seen from the Open WebUI container.",
         )
+        api_key: str = Field(default="", description="Riven's RIVEN_SETTING__apiKey.")
         max_streams: int = Field(default=8, description="Alternatives listed per request.")
 
     def __init__(self):
@@ -134,7 +135,9 @@ class Tools:
         timeout = aiohttp.ClientTimeout(total=30)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.post(
-                self.valves.riven_url, json={"query": query, "variables": variables}
+                self.valves.riven_url,
+                json={"query": query, "variables": variables},
+                headers={"Authorization": f"Bearer {self.valves.api_key}"},
             ) as resp:
                 text = await resp.text()
         try:

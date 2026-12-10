@@ -41,6 +41,12 @@
 		reverse_proxy seerr:5055
 	}
 
+	# Own login; WebSockets for live updates pass through as-is.
+	@riven host riven.{$DOMAIN}
+	handle @riven {
+		reverse_proxy riven:9000
+	}
+
 	@chat host chat.{$DOMAIN}
 	handle @chat {
 		reverse_proxy open-webui:8080
