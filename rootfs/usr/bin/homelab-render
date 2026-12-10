@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Renders the config that can't be static because it embeds a secret or DOMAIN:
-# riven.env (DB password), zurg's config.yml (RD token), paperless-gpt.env (API
+# riven.env (DB password, API key, frontend secret), zurg's config.yml (RD token), paperless-gpt.env (API
 # token), pocket-id.env (APP_URL), open-webui/tinyauth/paperless.env (OIDC clients), caddy's
 # id.DOMAIN network alias, the cf_api_token, riven_db_pw, pocket_id_encryption_key
 # and actual_password podman secrets, and the tailnet join. Everything else ships
@@ -53,11 +53,13 @@ if [[ -n $PAPERLESS_OIDC_CLIENT_ID ]]; then
     '{openid_connect: {APPS: [{provider_id: "pocketid", name: "Pocket ID",
       client_id: $id, secret: $secret, settings: {server_url: $url}}]}}')
 fi
+RIVEN_API_KEY=${RIVEN_API_KEY:-}
+RIVEN_AUTH_SECRET=${RIVEN_AUTH_SECRET:-}
 RIVEN_PLUGINS=${RIVEN_PLUGINS:-[\"seerr\",\"stremthru\",\"torrentio\",\"comet\",\"jellyfin\"]}
-export SEERR_API_KEY JELLYFIN_API_KEY PAPERLESS_API_TOKEN PAPERLESS_URL OPEN_WEBUI_OIDC_CLIENT_ID OPEN_WEBUI_OIDC_CLIENT_SECRET TINYAUTH_OIDC_CLIENT_ID TINYAUTH_OIDC_CLIENT_SECRET PAPERLESS_SOCIALACCOUNT_PROVIDERS RIVEN_PLUGINS
+export RIVEN_API_KEY RIVEN_AUTH_SECRET SEERR_API_KEY JELLYFIN_API_KEY PAPERLESS_API_TOKEN PAPERLESS_URL OPEN_WEBUI_OIDC_CLIENT_ID OPEN_WEBUI_OIDC_CLIENT_SECRET TINYAUTH_OIDC_CLIENT_ID TINYAUTH_OIDC_CLIENT_SECRET PAPERLESS_SOCIALACCOUNT_PROVIDERS RIVEN_PLUGINS
 
 # Explicit variable list, so a stray $ in a template survives envsubst.
-VARS='${RD_TOKEN} ${TMDB_API_KEY} ${RIVEN_DB_PASSWORD} ${SEERR_API_KEY} ${JELLYFIN_API_KEY} ${PAPERLESS_API_TOKEN} ${PAPERLESS_URL} ${RIVEN_PLUGINS} ${DOMAIN} ${OPEN_WEBUI_OIDC_CLIENT_ID} ${OPEN_WEBUI_OIDC_CLIENT_SECRET} ${TINYAUTH_OIDC_CLIENT_ID} ${TINYAUTH_OIDC_CLIENT_SECRET} ${PAPERLESS_SOCIALACCOUNT_PROVIDERS}'
+VARS='${RD_TOKEN} ${TMDB_API_KEY} ${RIVEN_DB_PASSWORD} ${RIVEN_API_KEY} ${RIVEN_AUTH_SECRET} ${SEERR_API_KEY} ${JELLYFIN_API_KEY} ${PAPERLESS_API_TOKEN} ${PAPERLESS_URL} ${RIVEN_PLUGINS} ${DOMAIN} ${OPEN_WEBUI_OIDC_CLIENT_ID} ${OPEN_WEBUI_OIDC_CLIENT_SECRET} ${TINYAUTH_OIDC_CLIENT_ID} ${TINYAUTH_OIDC_CLIENT_SECRET} ${PAPERLESS_SOCIALACCOUNT_PROVIDERS}'
 render() { # template dest mode
   local tmp; tmp=$(mktemp)
   envsubst "$VARS" <"$SHARE/templates/$1" >"$tmp"
@@ -78,12 +80,19 @@ mkdir -p "${ALIAS%/*}"
 render caddy-alias.conf "$ALIAS" 0644
 [[ $(cat "$ALIAS") == "$old" ]] || systemctl daemon-reload
 
+# Only when set: an empty value fails Riven's username:password check.
+if [[ -n ${RIVEN_ADMIN_CREDENTIALS:-} ]]; then
+  printf 'RIVEN_SETTING__adminUserCredentials=%s\n' "$RIVEN_ADMIN_CREDENTIALS" >>"$CFG/riven/riven.env"
+fi
+
 # Extra plugin settings (e.g. Comet), appended verbatim.
 if [[ -r $ETC/riven.extra.env ]]; then
   cat "$ETC/riven.extra.env" >>"$CFG/riven/riven.env"
 fi
 [[ -n $SEERR_API_KEY && -n $JELLYFIN_API_KEY ]] || \
   log "NOTE: SEERR_API_KEY / JELLYFIN_API_KEY empty: Riven won't see requests until you add them (docs/first-boot.md)"
+[[ -n $RIVEN_API_KEY ]] || \
+  log "NOTE: RIVEN_API_KEY empty: the Open WebUI Riven tool and the TUI can't authenticate (docs/first-boot.md)"
 [[ -n $TINYAUTH_OIDC_CLIENT_ID ]] || \
   log "NOTE: TINYAUTH_OIDC_CLIENT_ID empty: sort.DOMAIN and adguard.DOMAIN stay locked until you add it (docs/first-boot.md)"
 [[ -n $PAPERLESS_API_TOKEN ]] || \
